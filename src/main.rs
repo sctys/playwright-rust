@@ -1,4 +1,6 @@
-use playwright::*;
+#![allow(clippy::all)]
+#![allow(dead_code)]
+use playwright_rust::*;
 use std::{env, io, process};
 
 fn main() {

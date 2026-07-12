@@ -1,5 +1,5 @@
 use super::Which;
-use playwright::api::{Browser, BrowserType};
+use playwright_rust::api::{Browser, BrowserType};
 
 pub async fn all(t: &BrowserType, which: Which) -> Browser {
     launch_close_browser(t).await;
@@ -45,7 +45,7 @@ fn version_should_work(b: &Browser, which: Which) {
             let c: char = s.chars().next().unwrap();
             match c {
                 '0'..='9' => {}
-                _ => unreachable!()
+                _ => unreachable!(),
             }
         }
     }

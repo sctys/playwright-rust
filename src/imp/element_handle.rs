@@ -4,13 +4,13 @@ use crate::imp::{
     prelude::*,
     utils::{
         ElementState, File, FloatRect, KeyboardModifier, MouseButton, Position, ScreenshotType,
-        WaitForSelectorState
-    }
+        WaitForSelectorState,
+    },
 };
 
 #[derive(Debug)]
 pub(crate) struct ElementHandle {
-    channel: ChannelOwner
+    channel: ChannelOwner,
 }
 
 macro_rules! is_checked {
@@ -27,18 +27,20 @@ macro_rules! is_checked {
 }
 
 impl ElementHandle {
-    pub(crate) fn new(channel: ChannelOwner) -> Self { Self { channel } }
+    pub(crate) fn new(channel: ChannelOwner) -> Self {
+        Self { channel }
+    }
 
     pub(crate) async fn query_selector(
         &self,
-        selector: &str
+        selector: &str,
     ) -> ArcResult<Option<Weak<ElementHandle>>> {
         let mut args = HashMap::new();
         args.insert("selector", selector);
         let v = send_message!(self, "querySelector", args);
         let guid = match as_only_guid(&v) {
             Some(g) => g,
-            None => return Ok(None)
+            None => return Ok(None),
         };
         let e = get_object!(self.context()?.lock().unwrap(), guid, ElementHandle)?;
         Ok(Some(e))
@@ -46,7 +48,7 @@ impl ElementHandle {
 
     pub(crate) async fn query_selector_all(
         &self,
-        selector: &str
+        selector: &str,
     ) -> ArcResult<Vec<Weak<ElementHandle>>> {
         let mut args = HashMap::new();
         args.insert("selector", selector);
@@ -86,7 +88,7 @@ impl ElementHandle {
         let v = send_message!(self, "ownerFrame", Map::new());
         let guid = match as_only_guid(&v) {
             Some(g) => g,
-            None => return Ok(None)
+            None => return Ok(None),
         };
         let f = get_object!(self.context()?.lock().unwrap(), guid, Frame)?;
         Ok(Some(f))
@@ -96,7 +98,7 @@ impl ElementHandle {
         let v = send_message!(self, "contentFrame", Map::new());
         let guid = match as_only_guid(&v) {
             Some(g) => g,
-            None => return Ok(None)
+            None => return Ok(None),
         };
         let f = get_object!(self.context()?.lock().unwrap(), guid, Frame)?;
         Ok(Some(f))
@@ -171,7 +173,7 @@ impl ElementHandle {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Args {
-            timeout: Option<f64>
+            timeout: Option<f64>,
         }
         let args = Args { timeout };
         let _ = send_message!(self, "scrollIntoViewIfNeeded", args);
@@ -183,7 +185,7 @@ impl ElementHandle {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Args {
-            timeout: Option<f64>
+            timeout: Option<f64>,
         }
         let args = Args { timeout };
         let _ = send_message!(self, "selectText", args);
@@ -194,32 +196,32 @@ impl ElementHandle {
         let v = send_message!(self, "boundingBox", Map::new());
         let v = match first(&v) {
             None => return Ok(None),
-            Some(v) => v
+            Some(v) => v,
         };
         let f: FloatRect = serde_json::from_value((*v).clone()).map_err(Error::Serde)?;
         Ok(Some(f))
     }
 
     pub(crate) async fn screenshot(&self, args: ScreenshotArgs<'_>) -> ArcResult<Vec<u8>> {
-        let path = args.path.clone();
+        let path = args.path;
         let v = send_message!(self, "screenshot", args);
         let b64 = only_str(&v)?;
         let bytes = base64::decode(b64).map_err(Error::InvalidBase64)?;
-        may_save(path.as_deref(), &bytes)?;
+        may_save(path, &bytes)?;
         Ok(bytes)
     }
 
     pub(crate) async fn wait_for_element_state(
         &self,
         state: ElementState,
-        timeout: Option<f64>
+        timeout: Option<f64>,
     ) -> ArcResult<()> {
         #[skip_serializing_none]
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Args {
             state: ElementState,
-            timeout: Option<f64>
+            timeout: Option<f64>,
         }
         let args = Args { state, timeout };
         let _ = send_message!(self, "waitForElementState", args);
@@ -228,12 +230,12 @@ impl ElementHandle {
 
     pub(crate) async fn wait_for_selector(
         &self,
-        args: WaitForSelectorArgs<'_>
+        args: WaitForSelectorArgs<'_>,
     ) -> ArcResult<Option<Weak<ElementHandle>>> {
         let v = send_message!(self, "waitForSelector", args);
         let guid = match as_only_guid(&v) {
             Some(g) => g,
-            None => return Ok(None)
+            None => return Ok(None),
         };
         let e = get_object!(self.context()?.lock().unwrap(), guid, ElementHandle)?;
         Ok(Some(e))
@@ -242,16 +244,16 @@ impl ElementHandle {
     pub(crate) async fn dispatch_event<T>(
         &self,
         r#type: &str,
-        event_init: Option<T>
+        event_init: Option<T>,
     ) -> ArcResult<()>
     where
-        T: Serialize
+        T: Serialize,
     {
         #[derive(Serialize)]
         #[serde(rename_all = "camelCase")]
         struct Args<'a> {
             r#type: &'a str,
-            event_init: Value
+            event_init: Value,
         }
         let event_init = ser::to_value(&event_init).map_err(Error::SerializationPwJson)?;
         let args = Args { r#type, event_init };
@@ -281,7 +283,7 @@ impl ElementHandle {
 pub(super) fn may_save(path: Option<&Path>, bytes: &[u8]) -> Result<(), Error> {
     let path = match path {
         Some(path) => path,
-        None => return Ok(())
+        None => return Ok(()),
     };
     use std::io::Write;
     let mut file = std::fs::File::create(path).map_err(Error::from)?;
@@ -297,7 +299,7 @@ pub(crate) struct HoverArgs {
     pub(crate) position: Option<Position>,
     pub(crate) timeout: Option<f64>,
     pub(crate) force: Option<bool>,
-    pub(crate) trial: Option<bool>
+    pub(crate) trial: Option<bool>,
 }
 
 #[skip_serializing_none]
@@ -313,7 +315,7 @@ pub(crate) struct ClickArgs {
     pub(crate) timeout: Option<f64>,
     pub(crate) force: Option<bool>,
     pub(crate) no_wait_after: Option<bool>,
-    pub(crate) trial: Option<bool>
+    pub(crate) trial: Option<bool>,
 }
 
 #[skip_serializing_none]
@@ -324,7 +326,7 @@ pub(crate) struct CheckArgs {
     pub(crate) timeout: Option<f64>,
     pub(crate) force: Option<bool>,
     pub(crate) no_wait_after: Option<bool>,
-    pub(crate) trial: Option<bool>
+    pub(crate) trial: Option<bool>,
 }
 
 #[skip_serializing_none]
@@ -336,7 +338,7 @@ pub(crate) struct TapArgs {
     pub(crate) timeout: Option<f64>,
     pub(crate) force: Option<bool>,
     pub(crate) no_wait_after: Option<bool>,
-    pub(crate) trial: Option<bool>
+    pub(crate) trial: Option<bool>,
 }
 
 #[skip_serializing_none]
@@ -345,7 +347,7 @@ pub(crate) struct TapArgs {
 pub(crate) struct FillArgs<'a> {
     value: &'a str,
     pub(crate) timeout: Option<f64>,
-    pub(crate) no_wait_after: Option<bool>
+    pub(crate) no_wait_after: Option<bool>,
 }
 
 impl<'a> FillArgs<'a> {
@@ -353,7 +355,7 @@ impl<'a> FillArgs<'a> {
         Self {
             value,
             timeout: None,
-            no_wait_after: None
+            no_wait_after: None,
         }
     }
 }
@@ -367,7 +369,7 @@ macro_rules! type_args {
             $f: &'a str,
             pub(crate) delay: Option<f64>,
             pub(crate) timeout: Option<f64>,
-            pub(crate) no_wait_after: Option<bool>
+            pub(crate) no_wait_after: Option<bool>,
         }
 
         impl<'a> $t<'a> {
@@ -376,7 +378,7 @@ macro_rules! type_args {
                     $f,
                     delay: None,
                     timeout: None,
-                    no_wait_after: None
+                    no_wait_after: None,
                 }
             }
         }
@@ -394,7 +396,7 @@ pub(crate) struct ScreenshotArgs<'a> {
     pub(crate) timeout: Option<f64>,
     pub(crate) r#type: Option<ScreenshotType>,
     pub(crate) quality: Option<i64>,
-    pub(crate) omit_background: Option<bool>
+    pub(crate) omit_background: Option<bool>,
 }
 
 #[skip_serializing_none]
@@ -403,7 +405,7 @@ pub(crate) struct ScreenshotArgs<'a> {
 pub(crate) struct WaitForSelectorArgs<'a> {
     selector: &'a str,
     pub(crate) state: Option<WaitForSelectorState>,
-    pub(crate) timeout: Option<f64>
+    pub(crate) timeout: Option<f64>,
 }
 
 impl<'a> WaitForSelectorArgs<'a> {
@@ -411,14 +413,18 @@ impl<'a> WaitForSelectorArgs<'a> {
         Self {
             selector,
             state: None,
-            timeout: None
+            timeout: None,
         }
     }
 }
 
 impl RemoteObject for ElementHandle {
-    fn channel(&self) -> &ChannelOwner { &self.channel }
-    fn channel_mut(&mut self) -> &mut ChannelOwner { &mut self.channel }
+    fn channel(&self) -> &ChannelOwner {
+        &self.channel
+    }
+    fn channel_mut(&mut self) -> &mut ChannelOwner {
+        &mut self.channel
+    }
 }
 
 #[skip_serializing_none]
@@ -429,14 +435,14 @@ pub(crate) struct SelectOptionArgs {
     pub(crate) elements: Option<Vec<OnlyGuid>>,
 
     pub(crate) timeout: Option<f64>,
-    pub(crate) no_wait_after: Option<bool>
+    pub(crate) no_wait_after: Option<bool>,
 }
 
 #[derive(Serialize)]
 pub(crate) enum Opt {
     Value(String),
     Index(usize),
-    Label(String)
+    Label(String),
 }
 
 #[skip_serializing_none]
@@ -445,5 +451,5 @@ pub(crate) enum Opt {
 pub(crate) struct SetInputFilesArgs {
     pub(crate) files: Vec<File>,
     pub(crate) timeout: Option<f64>,
-    pub(crate) no_wait_after: Option<bool>
+    pub(crate) no_wait_after: Option<bool>,
 }

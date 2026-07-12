@@ -3,19 +3,14 @@ pub(crate) mod impl_future {
 }
 pub(crate) mod prelude {
     pub use serde::{de::DeserializeOwned, Deserialize, Serialize};
-    pub use serde_json::{
-        map::Map,
-        value::{to_value, Value}
-    };
+    pub use serde_json::{map::Map, value::Value};
     pub use std::{
         collections::HashMap,
-        convert::{TryFrom, TryInto},
-        future::Future,
+        convert::TryInto,
         path::{Path, PathBuf},
-        pin::Pin,
-        sync::{Arc, Mutex, MutexGuard, Weak},
+        sync::{Arc, Mutex, Weak},
         task::{Poll, Waker},
-        time::Duration
+        time::Duration,
     };
     pub use strong::*;
     pub type Wm<T> = Weak<Mutex<T>>;
@@ -40,11 +35,11 @@ pub(crate) mod prelude {
     impl<T> RemoveOne<T> for Vec<T> {
         fn remove_one<F>(&mut self, f: F)
         where
-            F: Fn(&T) -> bool
+            F: Fn(&T) -> bool,
         {
             let index = match self.iter().position(f) {
                 Some(i) => i,
-                None => return
+                None => return,
             };
             self.remove(index);
         }
@@ -59,7 +54,7 @@ mod macros {
         ($c:expr, $guid:expr, $t:ident) => {
             match $c.find_object($guid) {
                 Some(RemoteWeak::$t(x)) => Ok(x),
-                _ => Err(Error::ObjectNotFound)
+                _ => Err(Error::ObjectNotFound),
             }
         };
     }

@@ -5,9 +5,9 @@ use crate::{
         browser_context::{BrowserContext as Impl, Evt},
         core::*,
         prelude::*,
-        utils::{Cookie, Geolocation, StorageState}
+        utils::{Cookie, Geolocation, StorageState},
     },
-    Error
+    Error,
 };
 
 /// BrowserContexts provide a way to operate multiple independent browser sessions.
@@ -19,7 +19,7 @@ use crate::{
 /// contexts don't write any browsing data to disk.
 #[derive(Debug)]
 pub struct BrowserContext {
-    inner: Weak<Impl>
+    inner: Weak<Impl>,
 }
 
 impl PartialEq for BrowserContext {
@@ -33,7 +33,9 @@ impl PartialEq for BrowserContext {
 }
 
 impl BrowserContext {
-    pub(crate) fn new(inner: Weak<Impl>) -> Self { Self { inner } }
+    pub(crate) fn new(inner: Weak<Impl>) -> Self {
+        Self { inner }
+    }
 
     /// Returns all open pages in the context.
     pub fn pages(&self) -> Result<Vec<Page>, Error> {
@@ -114,7 +116,7 @@ impl BrowserContext {
     pub async fn grant_permissions(
         &self,
         permissions: &[String],
-        origin: Option<&str>
+        origin: Option<&str>,
     ) -> ArcResult<()> {
         upgrade(&self.inner)?
             .grant_permissions(permissions, origin)
@@ -132,7 +134,7 @@ impl BrowserContext {
     /// await browserContext.setGeolocation({latitude: 59.95, longitude: 30.31667});
     /// ```
     /// > NOTE: Consider using [`method: BrowserContext.grantPermissions`] to grant permissions for the browser context pages to
-    /// read its geolocation.
+    /// > read its geolocation.
     pub async fn set_geolocation(&self, geolocation: Option<&Geolocation>) -> ArcResult<()> {
         upgrade(&self.inner)?.set_geolocation(geolocation).await
     }
@@ -145,7 +147,7 @@ impl BrowserContext {
     /// Adds a script which would be evaluated in one of the following scenarios:
     /// - Whenever a page is created in the browser context or is navigated.
     /// - Whenever a child frame is attached or navigated in any page in the browser context. In this case, the script is
-    ///  evaluated in the context of the newly attached frame.
+    ///   evaluated in the context of the newly attached frame.
     ///
     /// The script is evaluated after the document was created but before any of its scripts were run. This is useful to amend
     /// the JavaScript environment, e.g. to seed `Math.random`.
@@ -163,7 +165,7 @@ impl BrowserContext {
     /// });
     /// ```
     /// > NOTE: The order of evaluation of multiple scripts installed via [`method: BrowserContext.addInitScript`] and
-    /// [`method: Page.addInitScript`] is not defined.
+    /// > [`method: Page.addInitScript`] is not defined.
     pub async fn add_init_script(&self, script: &str) -> ArcResult<()> {
         // arg not supported
         upgrade(&self.inner)?.add_init_script(script).await
@@ -176,7 +178,7 @@ impl BrowserContext {
     /// > NOTE: [`method: BrowserContext.setExtraHTTPHeaders`] does not guarantee the order of headers in the outgoing requests.
     pub async fn set_extra_http_headers<T>(&self, headers: T) -> ArcResult<()>
     where
-        T: IntoIterator<Item = (String, String)>
+        T: IntoIterator<Item = (String, String)>,
     {
         upgrade(&self.inner)?.set_extra_http_headers(headers).await
     }
@@ -207,7 +209,7 @@ impl BrowserContext {
     pub async fn close(&self) -> ArcResult<()> {
         let inner = match self.inner.upgrade() {
             None => return Ok(()),
-            Some(inner) => inner
+            Some(inner) => inner,
         };
         inner.close().await
     }
@@ -242,14 +244,14 @@ pub enum Event {
     /// ]);
     /// console.log(await newPage.evaluate('location.href'));
     /// ```
-    Page(Page)
+    Page(Page),
 }
 
 impl From<Evt> for Event {
     fn from(e: Evt) -> Event {
         match e {
             Evt::Close => Event::Close,
-            Evt::Page(w) => Event::Page(Page::new(w))
+            Evt::Page(w) => Event::Page(Page::new(w)),
         }
     }
 }

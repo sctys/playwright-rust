@@ -3,7 +3,7 @@ use crate::imp::{core::*, prelude::*, request::Request, utils::Header};
 #[derive(Debug)]
 pub(crate) struct Route {
     channel: ChannelOwner,
-    request: Weak<Request>
+    request: Weak<Request>,
 }
 
 impl Route {
@@ -13,7 +13,9 @@ impl Route {
         Ok(Self { channel, request })
     }
 
-    pub(crate) fn request(&self) -> Weak<Request> { self.request.clone() }
+    pub(crate) fn request(&self) -> Weak<Request> {
+        self.request.clone()
+    }
 
     pub(crate) async fn abort(&self, err_code: Option<&str>) -> Result<(), Arc<Error>> {
         let mut args = HashMap::new();
@@ -36,14 +38,18 @@ impl Route {
 }
 
 impl RemoteObject for Route {
-    fn channel(&self) -> &ChannelOwner { &self.channel }
-    fn channel_mut(&mut self) -> &mut ChannelOwner { &mut self.channel }
+    fn channel(&self) -> &ChannelOwner {
+        &self.channel
+    }
+    fn channel_mut(&mut self) -> &mut ChannelOwner {
+        &mut self.channel
+    }
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Initializer {
-    request: OnlyGuid
+    request: OnlyGuid,
 }
 
 #[skip_serializing_none]
@@ -54,17 +60,17 @@ pub(crate) struct FulfillArgs<'a, 'b> {
     is_base64: bool,
     pub(crate) status: Option<i32>,
     pub(crate) headers: Option<Vec<Header>>,
-    pub(crate) content_type: Option<&'b str>
+    pub(crate) content_type: Option<&'b str>,
 }
 
-impl<'a, 'b> FulfillArgs<'a, 'b> {
+impl<'a> FulfillArgs<'a, '_> {
     pub(crate) fn new(body: &'a str, is_base64: bool) -> Self {
         Self {
             body,
             is_base64,
             status: None,
             headers: None,
-            content_type: None
+            content_type: None,
         }
     }
 }
@@ -76,5 +82,5 @@ pub(crate) struct ContinueArgs<'a, 'b, 'c> {
     pub(crate) url: Option<&'a str>,
     pub(crate) method: Option<&'b str>,
     pub(crate) headers: Option<Vec<Header>>,
-    pub(crate) post_data: Option<&'c str>
+    pub(crate) post_data: Option<&'c str>,
 }

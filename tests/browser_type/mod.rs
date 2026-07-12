@@ -1,11 +1,11 @@
 use super::Which;
-use playwright::api::{BrowserType, Playwright};
+use playwright_rust::api::{BrowserType, Playwright};
 
 pub async fn all(playwright: &Playwright, which: Which) -> BrowserType {
     let t = match which {
         Which::Webkit => playwright.webkit(),
         Which::Firefox => playwright.firefox(),
-        Which::Chromium => playwright.chromium()
+        Which::Chromium => playwright.chromium(),
     };
     name_should_work(&t, which);
     executable_should_exist(&t);
@@ -19,7 +19,7 @@ fn name_should_work(t: &BrowserType, which: Which) {
     match which {
         Which::Webkit => assert_eq!(name, "webkit"),
         Which::Firefox => assert_eq!(name, "firefox"),
-        Which::Chromium => assert_eq!(name, "chromium")
+        Which::Chromium => assert_eq!(name, "chromium"),
     }
 }
 
@@ -34,7 +34,7 @@ async fn should_handle_timeout(t: &BrowserType) {
     assert!(result.is_err());
     let err = result.err().unwrap();
     match &*err {
-        playwright::Error::ErrorResponded(_) => {}
+        playwright_rust::Error::ErrorResponded(_) => {}
         e => {
             dbg!(e);
             unreachable!();
@@ -44,7 +44,7 @@ async fn should_handle_timeout(t: &BrowserType) {
 
 // 'should fire close event for all contexts'
 async fn should_fire_close(t: &BrowserType) {
-    use playwright::api::browser_context::{Event, EventType};
+    use playwright_rust::api::browser_context::{Event, EventType};
     let browser = t.launcher().launch().await.unwrap();
     let context = browser.context_builder().build().await.unwrap();
     let (wait, close) = tokio::join!(context.expect_event(EventType::Close), browser.close());

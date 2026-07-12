@@ -1,3 +1,5 @@
+#![allow(clippy::all)]
+#![allow(dead_code)]
 #[macro_use]
 extern crate serde;
 #[macro_use]

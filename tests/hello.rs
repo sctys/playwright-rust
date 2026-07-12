@@ -1,10 +1,10 @@
-use playwright::Playwright;
+use playwright_rust::Playwright;
 
-playwright::runtime_test!(hello, {
+playwright_rust::runtime_test!(hello, {
     main().await.unwrap();
 });
 
-async fn main() -> Result<(), playwright::Error> {
+async fn main() -> Result<(), playwright_rust::Error> {
     let playwright = Playwright::initialize().await?; // if drop all resources are disposed
     playwright.prepare()?; // install browsers
     let chromium = playwright.chromium();
@@ -30,7 +30,7 @@ async fn main() -> Result<(), playwright::Error> {
 
     // Waiting load explicitly is unnecessary.
     // [many functions wait contents automaticaly](https://playwright.dev/docs/actionability/).
-    page.expect_event(playwright::api::page::EventType::Load)
+    page.expect_event(playwright_rust::api::page::EventType::Load)
         .await?;
 
     Ok(())
