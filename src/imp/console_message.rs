@@ -15,10 +15,18 @@ impl ConsoleMessage {
             args: Vec<OnlyGuid>,
         }
         let De { location, args } = serde_json::from_value(channel.initializer.clone())?;
+        // Console args are usually JSHandle, but sites that log DOM nodes
+        // (e.g. console.log(element)) reference an ElementHandle guid instead.
+        // Failing here would bubble ObjectNotFound up into Context::dispatch,
+        // which tears down the entire connection, so skip any arg that is not a
+        // live JSHandle rather than treating it as fatal.
         let args = args
             .iter()
-            .map(|OnlyGuid { guid }| get_object!(ctx, guid, JsHandle))
-            .collect::<Result<Vec<_>, _>>()?;
+            .filter_map(|OnlyGuid { guid }| match ctx.find_object(guid) {
+                Some(RemoteWeak::JsHandle(x)) => Some(x),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
         Ok(Self {
             channel,
             location,

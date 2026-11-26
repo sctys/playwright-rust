@@ -26,7 +26,13 @@ fn download(url: &str, dest: &Path, _platform: PlaywrightPlatform) {
 
 #[cfg(all(not(feature = "only-for-docs-rs"), unix))]
 fn download(url: &str, dest: &Path, platform: PlaywrightPlatform) {
-    let cache_dir: &Path = "/tmp/build-playwright-rust".as_ref();
+    // Persistent cache location: /tmp does not survive reboots or target
+    // cleanups, and the driver CDN URL of this old driver version is dead, so
+    // a wiped /tmp cache broke every rebuild. $HOME/.cache survives both.
+    let cache_dir = match env::var_os("HOME") {
+        Some(home) => PathBuf::from(home).join(".cache/build-playwright-rust"),
+        None => PathBuf::from("/tmp/build-playwright-rust"),
+    };
     let cached = cache_dir.join(format!("driver-{DRIVER_VERSION}-{platform}.zip"));
     // Keep accepting the old cache name so existing local checkouts can build
     // without downloading the driver again. The cache is useful in release
